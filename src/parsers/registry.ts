@@ -25,6 +25,7 @@ import {
   extractKiloCodeContext, parseKiloCodeSessions,
 } from './cline.js';
 import { extractAntigravityContext, parseAntigravitySessions } from './antigravity.js';
+import { extractBobContext, parseBobSessions } from './bob.js';
 
 /**
  * Adapter interface — single contract for all supported CLI tools.
@@ -590,6 +591,56 @@ register({
   nativeResumeArgs: () => [],
   crossToolArgs: (prompt) => [prompt],
   resumeCommandDisplay: () => `antigravity`,
+});
+
+// ── IBM Bob CLI ──────────────────────────────────────────────────
+
+function mapBobFlags(context: ForwardFlagMapContext): ForwardMapResult {
+  const args: string[] = [];
+
+  const autoOccurrences = collectAutoApproveOccurrences(context);
+  if (autoOccurrences.length > 0) {
+    context.consume(...autoOccurrences);
+    args.push('--yolo');
+  }
+
+  const planOccurrences = normalizePlanOccurrences(context);
+  if (planOccurrences.length > 0) {
+    context.consume(...planOccurrences);
+    args.push('--chat-mode', 'plan');
+  }
+
+  const sandbox = context.latest('sandbox');
+  if (sandbox) {
+    const normalized = String(sandbox.value).toLowerCase();
+    if (sandbox.value === true || ['true', '1', 'yes', 'on', 'enabled'].includes(normalized)) {
+      context.consumeKeys('sandbox');
+      args.push('--sandbox');
+    }
+  }
+
+  const model = context.latestString('model');
+  if (model) {
+    context.consumeKeys('model');
+    args.push('--model', model);
+  }
+
+  return { mappedArgs: args };
+}
+
+register({
+  name: 'bob',
+  label: 'IBM Bob CLI',
+  color: chalk.hex('#0F62FE'),
+  storagePath: '~/.bob/tmp/*/chats/',
+  envVar: 'BOB_CLI_HOME',
+  binaryName: 'bob',
+  parseSessions: parseBobSessions,
+  extractContext: extractBobContext,
+  nativeResumeArgs: () => ['--resume', 'latest'],
+  crossToolArgs: (prompt) => ['-i', prompt],
+  resumeCommandDisplay: () => `bob --resume latest`,
+  mapHandoffFlags: mapBobFlags,
 });
 
 // ── Completeness assertion ──────────────────────────────────────────
