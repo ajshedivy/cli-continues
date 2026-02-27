@@ -19,6 +19,7 @@ export const TOOL_NAMES = Object.freeze([
   'roo-code',
   'kilo-code',
   'antigravity',
+  'bob',
 ] as const);
 
 /** Source CLI tool — derived from TOOL_NAMES, never defined manually */
@@ -37,13 +38,14 @@ export const SHELL_TOOLS: ReadonlySet<string> = new Set([
   'exec_command',
   'shell_command',
   'Execute',
+  'execute_command',
 ]);
 
 /** File read tools */
 export const READ_TOOLS: ReadonlySet<string> = new Set(['Read', 'ReadFile', 'read_file']);
 
 /** File write/create tools */
-export const WRITE_TOOLS: ReadonlySet<string> = new Set(['Write', 'WriteFile', 'write_file', 'Create', 'create_file']);
+export const WRITE_TOOLS: ReadonlySet<string> = new Set(['Write', 'WriteFile', 'write_file', 'Create', 'create_file', 'write_to_file']);
 
 /** File edit/patch tools */
 export const EDIT_TOOLS: ReadonlySet<string> = new Set(['Edit', 'EditFile', 'edit_file', 'apply_diff', 'apply_patch', 'ApplyPatch']);
@@ -52,7 +54,7 @@ export const EDIT_TOOLS: ReadonlySet<string> = new Set(['Edit', 'EditFile', 'edi
 export const GREP_TOOLS: ReadonlySet<string> = new Set(['Grep', 'grep', 'codebase_search']);
 
 /** Glob/directory listing tools */
-export const GLOB_TOOLS: ReadonlySet<string> = new Set(['Glob', 'glob', 'list_directory', 'file_search', 'LS']);
+export const GLOB_TOOLS: ReadonlySet<string> = new Set(['Glob', 'glob', 'list_directory', 'file_search', 'LS', 'list_files']);
 
 /** Web search tools */
 export const SEARCH_TOOLS: ReadonlySet<string> = new Set(['WebSearch', 'web_search', 'web_search_call']);
@@ -67,10 +69,10 @@ export const TASK_TOOLS: ReadonlySet<string> = new Set(['Task', 'task']);
 export const TASK_OUTPUT_TOOLS: ReadonlySet<string> = new Set(['TaskOutput']);
 
 /** User interaction tools */
-export const ASK_TOOLS: ReadonlySet<string> = new Set(['AskUserQuestion', 'request_user_input']);
+export const ASK_TOOLS: ReadonlySet<string> = new Set(['AskUserQuestion', 'request_user_input', 'ask_followup_question']);
 
 /** Tools to skip — internal bookkeeping, no useful handoff context */
-export const SKIP_TOOLS: ReadonlySet<string> = new Set(['TaskStop', 'ExitPlanMode', 'TodoWrite', 'update_plan', 'view_image']);
+export const SKIP_TOOLS: ReadonlySet<string> = new Set(['TaskStop', 'ExitPlanMode', 'TodoWrite', 'update_plan', 'view_image', 'attempt_completion', 'switch_mode']);
 
 // ── Tool Sample Classification ──────────────────────────────────────────────
 

@@ -507,6 +507,89 @@ export const CursorTranscriptLineSchema = z
 
 export type CursorTranscriptLine = z.infer<typeof CursorTranscriptLineSchema>;
 
+// ── Bob ──────────────────────────────────────────────────────────────────────
+
+export const BobToolCallSchema = z
+  .object({
+    id: z.string().optional(),
+    name: z.string(),
+    args: z.record(z.string(), z.unknown()).optional(),
+    result: z
+      .array(
+        z
+          .object({
+            functionResponse: z
+              .object({
+                id: z.string().optional(),
+                name: z.string().optional(),
+                response: z
+                  .object({
+                    output: z.string().optional(),
+                  })
+                  .passthrough()
+                  .optional(),
+              })
+              .passthrough()
+              .optional(),
+          })
+          .passthrough(),
+      )
+      .optional(),
+    status: z.string().optional(),
+    displayName: z.string().optional(),
+  })
+  .passthrough();
+
+export const BobThoughtSchema = z
+  .object({
+    subject: z.string().optional(),
+    description: z.string().optional(),
+    timestamp: z.string().optional(),
+  })
+  .passthrough();
+
+export const BobTokensSchema = z
+  .object({
+    input: z.number().optional(),
+    output: z.number().optional(),
+    cached: z.number().optional(),
+    thoughts: z.number().optional(),
+    tool: z.number().optional(),
+    total: z.number().optional(),
+  })
+  .passthrough();
+
+export const BobMessageSchema = z
+  .object({
+    id: z.string(),
+    timestamp: z.string(),
+    type: z.string(),
+    content: z.union([
+      z.string(),
+      z.array(z.object({ text: z.string().optional(), type: z.string().optional() }).passthrough()),
+    ]),
+    thoughts: z.array(BobThoughtSchema).optional(),
+    toolCalls: z.array(BobToolCallSchema).optional(),
+    model: z.string().optional(),
+    tokens: BobTokensSchema.optional(),
+  })
+  .passthrough();
+
+export const BobSessionSchema = z
+  .object({
+    sessionId: z.string(),
+    projectHash: z.string(),
+    startTime: z.string(),
+    lastUpdated: z.string(),
+    messages: z.array(BobMessageSchema),
+  })
+  .passthrough();
+
+export type BobToolCall = z.infer<typeof BobToolCallSchema>;
+export type BobThought = z.infer<typeof BobThoughtSchema>;
+export type BobMessage = z.infer<typeof BobMessageSchema>;
+export type BobSession = z.infer<typeof BobSessionSchema>;
+
 // ── Serialized Session (Index JSONL) ────────────────────────────────────────
 
 export const SerializedSessionSchema = z.object({
