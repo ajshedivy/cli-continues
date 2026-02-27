@@ -12,6 +12,7 @@ import { generateHandoffMarkdown, getSourceLabels } from '../utils/markdown.js';
 import {
   createAmpFixture,
   createAntigravityFixture,
+  createBobFixture,
   createClaudeFixture,
   createClineFixture,
   createCodexFixture,
@@ -331,6 +332,27 @@ function parseAntigravityFixtureMessages(filePath: string): ConversationMessage[
   return messages;
 }
 
+function parseBobFixtureMessages(filePath: string): ConversationMessage[] {
+  const content = fs.readFileSync(filePath, 'utf8');
+  const session = JSON.parse(content);
+  const messages: ConversationMessage[] = [];
+  const AUTO_MARKER = 'This is an automated message, do not respond, just act on it';
+
+  for (const msg of session.messages || []) {
+    const text = typeof msg.content === 'string' ? msg.content : '';
+
+    if (msg.type === 'user') {
+      if (text.includes(AUTO_MARKER)) continue;
+      if (text) messages.push({ role: 'user', content: text, timestamp: new Date(msg.timestamp) });
+    } else if (msg.type === 'bob-shell') {
+      // Strip <thinking>...</thinking> blocks
+      const cleaned = text.replace(/<thinking>[\s\S]*?<\/thinking>/g, '').trim();
+      if (cleaned) messages.push({ role: 'assistant', content: cleaned, timestamp: new Date(msg.timestamp) });
+    }
+  }
+  return messages;
+}
+
 // ─── Fixture Data ────────────────────────────────────────────────────────────
 
 // Derive from registry — automatically picks up new tools
@@ -356,6 +378,7 @@ beforeAll(() => {
   fixtures['roo-code'] = createRooCodeFixture();
   fixtures['kilo-code'] = createKiloCodeFixture();
   fixtures.antigravity = createAntigravityFixture();
+  fixtures.bob = createBobFixture();
 
   // Build contexts from fixtures
   const now = new Date();
@@ -745,6 +768,34 @@ beforeAll(() => {
     toolSummaries: [],
     markdown: generateHandoffMarkdown(antigravitySession, antigravityMsgs, [], [], []),
   };
+
+  // Bob
+  const bobFile = fs
+    .readdirSync(fixtures.bob.root, { recursive: true })
+    .map((f) => path.join(fixtures.bob.root, f as string))
+    .find((f) => f.endsWith('.json'))!;
+  const bobSession: UnifiedSession = {
+    id: 'test-bob-session-1',
+    source: 'bob',
+    cwd: '/home/user/project',
+    repo: '',
+    lines: 10,
+    bytes: 500,
+    createdAt: now,
+    updatedAt: now,
+    originalPath: bobFile,
+    summary: 'Fix auth bug',
+    model: 'granite-3.3-8b',
+  };
+  const bobMsgs = parseBobFixtureMessages(bobFile);
+  contexts.bob = {
+    session: bobSession,
+    recentMessages: bobMsgs,
+    filesModified: [],
+    pendingTasks: [],
+    toolSummaries: [],
+    markdown: generateHandoffMarkdown(bobSession, bobMsgs, [], [], []),
+  };
 });
 
 afterAll(() => {
@@ -888,6 +939,31 @@ describe('Low-Level Fixture Parsing', () => {
     for (const msg of msgs) {
       expect(msg.content).not.toContain('tool_use');
       expect(msg.content).not.toContain('tool_result');
+    }
+  });
+
+  it('Bob: extracts user and bob-shell messages from JSON', () => {
+    const msgs = contexts.bob.recentMessages;
+    const userMsgs = msgs.filter((m) => m.role === 'user');
+    const asstMsgs = msgs.filter((m) => m.role === 'assistant');
+    expect(userMsgs.length).toBe(2);
+    expect(asstMsgs.length).toBe(2);
+    expect(userMsgs[0].content).toContain('Fix the authentication bug');
+    expect(asstMsgs[0].content).toContain('token validation was missing');
+  });
+
+  it('Bob: filters out automated retry messages', () => {
+    const msgs = contexts.bob.recentMessages;
+    for (const msg of msgs) {
+      expect(msg.content).not.toContain('automated message');
+    }
+  });
+
+  it('Bob: strips <thinking> blocks from assistant content', () => {
+    const msgs = contexts.bob.recentMessages;
+    for (const msg of msgs) {
+      expect(msg.content).not.toContain('<thinking>');
+      expect(msg.content).not.toContain('</thinking>');
     }
   });
 });

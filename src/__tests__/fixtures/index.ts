@@ -964,3 +964,112 @@ export function createOpenCodeJsonFixture(): FixtureDir {
     cleanup: () => fs.rmSync(root, { recursive: true, force: true }),
   };
 }
+
+/**
+ * Create a temporary directory with Bob session fixtures (JSON, similar to Gemini)
+ */
+export function createBobFixture(): FixtureDir {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'test-bob-'));
+  const projectHashDir = path.join(root, 'proj789hash');
+  const chatsDir = path.join(projectHashDir, 'chats');
+  fs.mkdirSync(chatsDir, { recursive: true });
+
+  const session = {
+    sessionId: 'test-bob-session-1',
+    projectHash: 'proj789hash',
+    startTime: '2026-01-15T10:00:00.000Z',
+    lastUpdated: '2026-01-15T10:05:00.000Z',
+    messages: [
+      {
+        id: 'msg-001',
+        timestamp: '2026-01-15T10:00:01.000Z',
+        type: 'user',
+        content: 'Fix the authentication bug in login.ts',
+      },
+      {
+        id: 'msg-002',
+        timestamp: '2026-01-15T10:00:03.000Z',
+        type: 'bob-shell',
+        content: '',
+        toolCalls: [
+          {
+            id: 'tc-001',
+            name: 'read_file',
+            args: { file_path: '/home/user/project/login.ts' },
+            result: [
+              {
+                functionResponse: {
+                  id: 'tc-001',
+                  name: 'read_file',
+                  response: { output: 'export function login() { ... }' },
+                },
+              },
+            ],
+            status: 'ok',
+          },
+        ],
+        thoughts: [
+          { subject: 'Reading file', description: 'Need to read login.ts to understand the auth flow', timestamp: '2026-01-15T10:00:02.000Z' },
+        ],
+        model: 'granite-3.3-8b',
+        tokens: { input: 500, output: 200, cached: 100, thoughts: 50 },
+      },
+      {
+        id: 'msg-003',
+        timestamp: '2026-01-15T10:00:05.000Z',
+        type: 'bob-shell',
+        content: 'I found the issue in login.ts. The token validation was missing.',
+        model: 'granite-3.3-8b',
+        tokens: { input: 600, output: 300, cached: 0, thoughts: 30 },
+      },
+      {
+        id: 'msg-auto',
+        timestamp: '2026-01-15T10:00:06.000Z',
+        type: 'user',
+        content: 'This is an automated message, do not respond, just act on it. Retry the previous operation.',
+      },
+      {
+        id: 'msg-004',
+        timestamp: '2026-01-15T10:00:10.000Z',
+        type: 'user',
+        content: 'Great, please also add error handling',
+      },
+      {
+        id: 'msg-005',
+        timestamp: '2026-01-15T10:00:15.000Z',
+        type: 'bob-shell',
+        content: '<thinking>I should add try-catch blocks for error handling</thinking>Done. I added try-catch blocks and proper error messages.',
+        toolCalls: [
+          {
+            id: 'tc-002',
+            name: 'write_to_file',
+            args: { file_path: '/home/user/project/login.ts', content: 'updated code...' },
+            result: [
+              {
+                functionResponse: {
+                  id: 'tc-002',
+                  name: 'write_to_file',
+                  response: { output: 'File written successfully' },
+                },
+              },
+            ],
+            status: 'ok',
+          },
+        ],
+        thoughts: [
+          { subject: 'Planning changes', description: 'Initial thought...', timestamp: '2026-01-15T10:00:11.000Z' },
+          { subject: 'Adding error handling', description: 'Need to add try-catch blocks around the auth flow', timestamp: '2026-01-15T10:00:12.000Z' },
+        ],
+        model: 'granite-3.3-8b',
+        tokens: { input: 700, output: 400, cached: 50, thoughts: 80 },
+      },
+    ],
+  };
+
+  fs.writeFileSync(path.join(chatsDir, 'session-2026-01-15T10-00-bob1234.json'), JSON.stringify(session, null, 2));
+
+  return {
+    root,
+    cleanup: () => fs.rmSync(root, { recursive: true, force: true }),
+  };
+}
